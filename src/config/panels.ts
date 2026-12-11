@@ -75,7 +75,7 @@ const FULL_PANELS: Record<string, PanelConfig> = {
   'oil-inventories': { name: 'Oil Inventories', enabled: false, priority: 60 },
   'stock-backtest': { name: 'Backtesting', enabled: false, priority: 1, premium: 'locked' as const },
   'daily-market-brief': { name: 'Daily Market Brief', enabled: false, priority: 1, premium: 'locked' as const },
-  'chat-analyst': { name: 'WM Analyst', enabled: false, priority: 1, premium: 'locked' as const },
+  // HERMES NEWS FORK: 'chat-analyst' (WM Analyst) removido deste fork.
   economic: { name: 'Macro Stress', enabled: false, priority: 1 },
   'global-procurement': { name: 'Global Procurement', enabled: false, priority: 1, premium: 'locked' as const },
   'trade-policy': { name: 'Trade Policy', enabled: false, priority: 1, premium: 'locked' as const },

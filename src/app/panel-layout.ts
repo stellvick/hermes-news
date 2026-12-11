@@ -18,6 +18,13 @@ import {
   shouldDeferInitialPanelMount,
   type DeferredPanelShellFootprint,
 } from '@/app/panel-mount-deferral';
+
+/**
+ * HERMES NEWS FORK: o painel WM Analyst (chat-analyst) e seu HUD flutuante
+ * foram removidos deste fork. A flag fica tipada como boolean para não
+ * estreitar o restante do método como código inalcançável.
+ */
+const HERMES_NEWS_NO_ANALYST: boolean = true;
 import {
   SPLIT_LAYOUT_MIN_WIDTH,
   isSplitLayoutViewport,
@@ -994,7 +1001,7 @@ export class PanelLayoutManager implements AppModule {
   }
 
   private setupAnalystFloatingHud(): void {
-    if (this.ctx.isDestroyed || typeof document === 'undefined') return;
+    if (this.ctx.isDestroyed || typeof document === 'undefined' || HERMES_NEWS_NO_ANALYST) return;
     const generation = ++this.analystHudInitGeneration;
     this.analystHudOpenEpoch += 1;
     this.analystHudReadyPromise = null;
