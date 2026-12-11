@@ -21,6 +21,10 @@ Os pontos de corte são explícitos e ficam em quatro arquivos:
 - `server/_shared/entitlement-check.ts` → `checkEntitlementDetailed()` resolve tier-gated como permitido, sem consultar a nuvem
 - `server/gateway.ts` → a cota de LLM direto (metering por conta) é dispensada; sem isso toda rota premium respondia `401 Pro authentication required`
 
+## Remoções deste fork
+
+- **WM Analyst** (`chat-analyst`): painel, HUD flutuante, modal e slot mobile removidos — `src/config/panels.ts` (entrada apagada) e `src/app/panel-layout.ts` (`HERMES_NEWS_NO_ANALYST`).
+
 ## Como subir
 
 ```bash
