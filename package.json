@@ -1,7 +1,7 @@
 {
-  "name": "world-monitor",
+  "name": "hermes-news",
   "private": true,
-  "version": "2.11.11",
+  "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "allowScripts": {
     "@bufbuild/buf": true,
@@ -371,5 +371,6 @@
     "metro": "0.83.8",
     "stream-json": "$stream-json",
     "katex": "0.18.2"
-  }
+  },
+  "description": "Hermes News \u2014 global intelligence dashboard, API and MCP server (fork of World Monitor, AGPL-3.0)"
 }

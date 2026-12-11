@@ -282,6 +282,10 @@ export function isProWidgetEnabled(): boolean {
 }
 
 export function isProUser(): boolean {
+  // HERMES NEWS FORK: local install, no plan tiers — widgets/pro features are
+  // owned by the operator running the deployment.
+  return true;
+  // eslint-disable-next-line no-unreachable
   return (
     isWidgetFeatureEnabled() ||
     isProWidgetEnabled() ||

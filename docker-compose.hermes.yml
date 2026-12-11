@@ -1,0 +1,103 @@
+# Hermes News — stack self-hosted (build a partir deste repositório)
+# Diferenças vs. upstream: imagens construídas localmente (o relay publicado
+# tem 126 camadas e não sobe em overlay2 clássico), e HERMES_NEWS_LOCAL_ACCESS=1
+# remove a exigência de chave para o navegador local.
+services:
+  worldmonitor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hermes-news/web:local
+    container_name: hermes-news
+    ports:
+      - "${WM_PORT:-3000}:8080"
+    mem_limit: 1024m
+    environment:
+      UPSTASH_REDIS_REST_URL: "http://redis-rest:80"
+      UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN:?REDIS_TOKEN required}"
+      WM_SESSION_SECRET: "${WM_SESSION_SECRET:?WM_SESSION_SECRET required}"
+      LOCAL_API_PORT: "46123"
+      LOCAL_API_MODE: "docker"
+      LOCAL_API_CLOUD_FALLBACK: "false"
+      HERMES_NEWS_LOCAL_ACCESS: "1"
+      WS_RELAY_URL: "http://ais-relay:3004"
+      RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET:?RELAY_SHARED_SECRET required}"
+      WORLDMONITOR_SELFHOST_RELAY: "off"
+      WORLDMONITOR_PUBLIC_HTTPS: "${WORLDMONITOR_PUBLIC_HTTPS:-}"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+      LLM_API_URL: "${LLM_API_URL:-}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
+      FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
+      ALPHA_VANTAGE_API_KEY: "${ALPHA_VANTAGE_API_KEY:-}"
+      FRED_API_KEY: "${FRED_API_KEY:-}"
+      EIA_API_KEY: "${EIA_API_KEY:-}"
+      NASA_FIRMS_API_KEY: "${NASA_FIRMS_API_KEY:-}"
+      CLOUDFLARE_API_TOKEN: "${CLOUDFLARE_API_TOKEN:-}"
+      AVIATIONSTACK_API: "${AVIATIONSTACK_API:-}"
+    depends_on:
+      redis-rest:
+        condition: service_started
+      ais-relay:
+        condition: service_started
+    restart: unless-stopped
+
+  ais-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile.relay
+    image: hermes-news/relay:local
+    container_name: hermes-news-relay
+    mem_limit: 512m
+    environment:
+      RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET:?RELAY_SHARED_SECRET required}"
+      AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
+      FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
+      MARKET_YAHOO_REFRESH_INTERVAL_MS: "${MARKET_YAHOO_REFRESH_INTERVAL_MS:-900000}"
+      UPSTASH_REDIS_REST_URL: "http://redis-rest:80"
+      UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN:?REDIS_TOKEN required}"
+      UPSTASH_ALLOW_INSECURE_HTTP: "true"
+      API_BASE_URL: "http://worldmonitor:8080"
+      PORT: "3004"
+    depends_on:
+      redis-rest:
+        condition: service_started
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/redis:7-alpine
+    container_name: hermes-news-redis
+    mem_limit: 384m
+    command:
+      - redis-server
+      - "--requirepass"
+      - "${REDIS_PASSWORD:?REDIS_PASSWORD required}"
+      - "--maxmemory"
+      - "256mb"
+      - "--maxmemory-policy"
+      - "allkeys-lru"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  redis-rest:
+    build:
+      context: docker
+      dockerfile: Dockerfile.redis-rest
+    image: hermes-news/redis-rest:local
+    container_name: hermes-news-redis-rest
+    mem_limit: 512m
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    ports:
+      - "127.0.0.1:8079:80"
+    environment:
+      SRH_TOKEN: "${REDIS_TOKEN:?REDIS_TOKEN required}"
+      SRH_CONNECTION_STRING: "redis://:${REDIS_PASSWORD:?REDIS_PASSWORD required}@redis:6379"
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+volumes:
+  redis-data:

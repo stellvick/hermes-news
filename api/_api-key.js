@@ -122,6 +122,13 @@ async function validateSessionCookies(sessionCookies, forceKey) {
 // Async because session validation uses Web Crypto (crypto.subtle.sign).
 // All call sites await this — see grep for migration history.
 export async function validateApiKey(req, options = {}) {
+  // HERMES NEWS FORK: with HERMES_NEWS_LOCAL_ACCESS=1 this deployment serves the
+  // premium routes from its own handlers — no cloud entitlement, no key needed
+  // from the local browser. An explicit key still wins, so API clients keep
+  // working exactly as upstream.
+  if (process.env.HERMES_NEWS_LOCAL_ACCESS === '1' && !getHeaderApiKey(req)) {
+    return { valid: true, required: false, kind: 'local' };
+  }
   const forceKey = options.forceKey === true;
   const headerKey = getHeaderApiKey(req);
   const sessionCookies = getCookies(req, 'wm-session');

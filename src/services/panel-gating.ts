@@ -81,6 +81,11 @@ export type PremiumAccessGrant = 'api_key' | 'self_host_key' | 'pro_user' | 'aut
  * for the report, since earlier arms shadow later ones.
  */
 export function readPremiumAccessGrant(authState?: AuthSession): PremiumAccessGrant {
+  // HERMES NEWS FORK: self-hosted deployment with no billing backend. Every
+  // premium panel is served from this install's own handlers and seeds, so
+  // access is granted unconditionally instead of via a cloud entitlement.
+  return 'pro_user';
+  // eslint-disable-next-line no-unreachable
   if (getSecretState('WORLDMONITOR_API_KEY').present) return 'api_key';
   // isProUser() also answers true for this verdict (KTD9); this arm only
   // reports it as its own source. Like api_key it says nothing about the
