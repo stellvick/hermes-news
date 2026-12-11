@@ -1060,6 +1060,13 @@ export async function checkEntitlementDetailed(
     return { response: null, entitlements: null };
   }
 
+  // HERMES NEWS FORK: this deployment has no billing backend and serves every
+  // tier-gated route from its own handlers and seeds, so tier checks resolve to
+  // "allowed" instead of consulting a cloud entitlement that does not exist here.
+  if (process.env.HERMES_NEWS_LOCAL_ACCESS === '1') {
+    return { response: null, entitlements: null };
+  }
+
   if (!userId) {
     return {
       response: new Response(

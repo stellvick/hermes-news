@@ -10,7 +10,7 @@ services:
       - "8080"
     mem_limit: 1024m
     environment:
-      UPSTASH_REDIS_REST_URL: "http://redis-rest:80"
+      UPSTASH_REDIS_REST_URL: "http://redis-rest:8080"
       UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN}"
       WM_SESSION_SECRET: "${WM_SESSION_SECRET}"
       LOCAL_API_PORT: "46123"
@@ -49,7 +49,7 @@ services:
       AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
       FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
       MARKET_YAHOO_REFRESH_INTERVAL_MS: "900000"
-      UPSTASH_REDIS_REST_URL: "http://redis-rest:80"
+      UPSTASH_REDIS_REST_URL: "http://redis-rest:8080"
       UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN}"
       UPSTASH_ALLOW_INSECURE_HTTP: "true"
       API_BASE_URL: "http://hermes-news:8080"
@@ -83,6 +83,7 @@ services:
       - coolify
     environment:
       SRH_TOKEN: "${REDIS_TOKEN}"
+      PORT: "8080"
       SRH_CONNECTION_STRING: "redis://:${REDIS_PASSWORD}@redis:6379"
     depends_on:
       - redis
