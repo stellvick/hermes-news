@@ -988,7 +988,7 @@ function isDefinitiveYahooInvalidSymbol(status: number, data: YahooChartResponse
     || description.includes('symbol may be delisted');
 }
 
-export async function fetchYahooHistoryOutcome(
+async function fetchYahooOnlyHistoryOutcome(
   symbol: string,
   range: '6mo' | '1y' | '2y' = '6mo',
   signal?: AbortSignal,
@@ -1071,6 +1071,98 @@ export async function fetchYahooHistoryOutcome(
 export async function fetchYahooHistory(symbol: string): Promise<{ candles: Candle[]; currency: string } | null> {
   const outcome = await fetchYahooHistoryOutcome(symbol);
   return outcome.status === 'success' ? outcome.history : null;
+}
+
+/**
+ * HERMES NEWS FORK: NASDAQ public quote API como fonte de reserva.
+ *
+ * O Yahoo aplica 429 por IP ao servidor inteiro quando os seeds pedem centenas
+ * de séries seguidas, o que deixava toda a análise de ações em
+ * `available:false`. A API pública da NASDAQ responde aos mesmos candles sem
+ * chave e sem cota por IP, então ela é a segunda tentativa antes de desistir.
+ */
+function nasdaqRangeToDays(range: '6mo' | '1y' | '2y'): number {
+  return range === '2y' ? 740 : range === '1y' ? 380 : 200;
+}
+
+function parseNasdaqMoney(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const cleaned = value.replace(/[$,%\s]/g, '');
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseNasdaqDate(value: unknown): number | null {
+  if (typeof value !== 'string') return null;
+  const match = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return null;
+  const [, month, day, year] = match;
+  const ms = Date.UTC(Number(year), Number(month) - 1, Number(day), 20, 0, 0);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+async function fetchNasdaqHistoryOutcome(
+  symbol: string,
+  range: '6mo' | '1y' | '2y',
+  signal?: AbortSignal,
+): Promise<YahooHistoryOutcome> {
+  const days = nasdaqRangeToDays(range);
+  const from = new Date(Date.now() - days * 86_400_000);
+  const fromDate = `${from.getUTCFullYear()}-${String(from.getUTCMonth() + 1).padStart(2, '0')}-${String(from.getUTCDate()).padStart(2, '0')}`;
+  const upper = symbol.trim().toUpperCase();
+
+  for (const assetClass of ['stocks', 'etf'] as const) {
+    const url = `https://api.nasdaq.com/api/quote/${encodeURIComponent(upper)}/historical?assetclass=${assetClass}&fromdate=${fromDate}&limit=9999`;
+    let payload: unknown;
+    try {
+      const timeout = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+      const response = await fetch(url, {
+        headers: { 'User-Agent': CHROME_UA, Accept: 'application/json' },
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      });
+      if (!response.ok) continue;
+      payload = await response.json();
+    } catch {
+      continue;
+    }
+    const rows = (payload as { data?: { tradesTable?: { rows?: unknown[] } } } | null)
+      ?.data?.tradesTable?.rows;
+    if (!Array.isArray(rows) || rows.length === 0) continue;
+
+    const candles: Candle[] = [];
+    for (const row of rows as Array<Record<string, unknown>>) {
+      const timestamp = parseNasdaqDate(row.date);
+      const open = parseNasdaqMoney(row.open);
+      const high = parseNasdaqMoney(row.high);
+      const low = parseNasdaqMoney(row.low);
+      const close = parseNasdaqMoney(row.close);
+      if (timestamp === null || open === null || high === null || low === null || close === null) continue;
+      if (close <= 0 || open <= 0 || high <= 0 || low <= 0) continue;
+      const volume = parseNasdaqMoney(row.volume) ?? 0;
+      candles.push({ timestamp, open, high, low, close, volume });
+    }
+    if (candles.length < 30) continue;
+    candles.sort((a, b) => a.timestamp - b.timestamp);
+    return { status: 'success', history: { candles, currency: 'USD' } };
+  }
+  return { status: 'unavailable' };
+}
+
+/**
+ * Fonte primária (Yahoo) com reserva automática (NASDAQ). Só devolve
+ * `request-failed` quando as duas falharam por rede, para que o cache
+ * negativo de ausência não engula um problema transitório.
+ */
+export async function fetchYahooHistoryOutcome(
+  symbol: string,
+  range: '6mo' | '1y' | '2y' = '6mo',
+  signal?: AbortSignal,
+): Promise<YahooHistoryOutcome> {
+  const primary = await fetchYahooOnlyHistoryOutcome(symbol, range, signal);
+  if (primary.status === 'success' || primary.status === 'invalid-symbol') return primary;
+  const fallback = await fetchNasdaqHistoryOutcome(symbol, range, signal);
+  if (fallback.status === 'success') return fallback;
+  return primary;
 }
 
 function safeRaw(field: { raw?: number } | undefined): number {
