@@ -1,6 +1,8 @@
 # Hermes News — stack para Coolify (Docker Compose)
-# web e relay são construídos a partir deste repositório; redis-rest usa a imagem
-# publicada do upstream (8 camadas, sem o problema de layer depth do relay).
+# web e relay são construídos a partir deste repositório.
+# Redis + proxy REST + seeders vivem no serviço `worldmonitor-data`
+# (Coolify 9ccx2sxtmve1b9nyo3culmci); os containers daqui entram na rede `coolify`
+# para falar com ele, sem depender de sysctl/porta 80 dentro deste stack.
 services:
   hermes-news:
     build:
@@ -10,7 +12,7 @@ services:
       - "8080"
     mem_limit: 1024m
     environment:
-      UPSTASH_REDIS_REST_URL: "http://redis-rest:80"
+      UPSTASH_REDIS_REST_URL: "http://redis-rest-9ccx2sxtmve1b9nyo3culmci:80"
       UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN}"
       WM_SESSION_SECRET: "${WM_SESSION_SECRET}"
       LOCAL_API_PORT: "46123"
@@ -32,8 +34,10 @@ services:
       NASA_FIRMS_API_KEY: "${NASA_FIRMS_API_KEY:-}"
       AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
       CLOUDFLARE_API_TOKEN: "${CLOUDFLARE_API_TOKEN:-}"
+    networks:
+      - default
+      - coolify
     depends_on:
-      - redis-rest
       - relay
     restart: unless-stopped
 
@@ -49,50 +53,15 @@ services:
       AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
       FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
       MARKET_YAHOO_REFRESH_INTERVAL_MS: "900000"
-      UPSTASH_REDIS_REST_URL: "http://redis-rest:80"
+      UPSTASH_REDIS_REST_URL: "http://redis-rest-9ccx2sxtmve1b9nyo3culmci:80"
       UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN}"
       UPSTASH_ALLOW_INSECURE_HTTP: "true"
       API_BASE_URL: "http://hermes-news:8080"
       PORT: "3004"
-    depends_on:
-      - redis-rest
-    restart: unless-stopped
-
-  redis:
-    image: docker.io/redis:7-alpine
-    mem_limit: 384m
-    command:
-      - redis-server
-      - "--requirepass"
-      - "${REDIS_PASSWORD}"
-      - "--maxmemory"
-      - "256mb"
-      - "--maxmemory-policy"
-      - "allkeys-lru"
-    volumes:
-      - redis-data:/data
-    restart: unless-stopped
-
-  redis-rest:
-    image: ghcr.io/koala73/worldmonitor-redis-rest:main
-    # HERMES NEWS: roda como root para poder escutar na porta 80 sem depender do
-    # sysctl (o runtime do Coolify não aplica sysctls de compose de forma confiável).
-    user: root
-    mem_limit: 512m
-    sysctls:
-      net.ipv4.ip_unprivileged_port_start: "0"
     networks:
       - default
       - coolify
-    environment:
-      SRH_TOKEN: "${REDIS_TOKEN}"
-      SRH_CONNECTION_STRING: "redis://:${REDIS_PASSWORD}@redis:6379"
-    depends_on:
-      - redis
     restart: unless-stopped
-
-volumes:
-  redis-data:
 
 networks:
   coolify:
