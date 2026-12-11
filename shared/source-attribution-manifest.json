@@ -1396,6 +1396,9 @@
       "references": [
         {
           "path": "server/worldmonitor/market/v1/analyze-stock.ts"
+        },
+        {
+          "path": "server/worldmonitor/market/v1/get-price-history.ts"
         }
       ]
     },
