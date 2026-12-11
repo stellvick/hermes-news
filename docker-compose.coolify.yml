@@ -1,13 +1,60 @@
 # Hermes News — stack para Coolify (Docker Compose)
-# web e relay são construídos a partir deste repositório.
-# Redis + proxy REST + seeders vivem no serviço `worldmonitor-data`
+# Dois front-ends da mesma base de código (variantes `full` e `finance`), mais o
+# relay. Redis + proxy REST + seeders vivem no serviço `worldmonitor-data`
 # (Coolify 9ccx2sxtmve1b9nyo3culmci); os containers daqui entram na rede `coolify`
 # para falar com ele, sem depender de sysctl/porta 80 dentro deste stack.
+#
+# O seletor de variante do cabeçalho aponta para os hosts desta instalação
+# (VITE_SELFHOST_VARIANT_URLS), nunca para *.worldmonitor.app.
 services:
   hermes-news:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        VITE_VARIANT: "full"
+        VITE_SELFHOST_VARIANT_URLS: '{"full":"https://worldmonitor.stellvick.fun","finance":"https://finance.stellvick.fun"}'
+    expose:
+      - "8080"
+    mem_limit: 1024m
+    environment:
+      UPSTASH_REDIS_REST_URL: "http://redis-rest-9ccx2sxtmve1b9nyo3culmci:80"
+      UPSTASH_REDIS_REST_TOKEN: "${REDIS_TOKEN}"
+      WM_SESSION_SECRET: "${WM_SESSION_SECRET}"
+      LOCAL_API_PORT: "46123"
+      LOCAL_API_MODE: "docker"
+      LOCAL_API_CLOUD_FALLBACK: "false"
+      HERMES_NEWS_LOCAL_ACCESS: "1"
+      WS_RELAY_URL: "http://relay:3004"
+      RELAY_SHARED_SECRET: "${RELAY_SHARED_SECRET}"
+      WORLDMONITOR_SELFHOST_RELAY: "off"
+      WORLDMONITOR_PUBLIC_HTTPS: "1"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+      LLM_API_URL: "${LLM_API_URL:-}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
+      ALPHA_VANTAGE_API_KEY: "${ALPHA_VANTAGE_API_KEY:-}"
+      FRED_API_KEY: "${FRED_API_KEY:-}"
+      EIA_API_KEY: "${EIA_API_KEY:-}"
+      NASA_FIRMS_API_KEY: "${NASA_FIRMS_API_KEY:-}"
+      AISSTREAM_API_KEY: "${AISSTREAM_API_KEY:-}"
+      CLOUDFLARE_API_TOKEN: "${CLOUDFLARE_API_TOKEN:-}"
+    networks:
+      - default
+      - coolify
+    depends_on:
+      - relay
+    restart: unless-stopped
+
+  # Variante de mercados: mesma imagem-base, build com VITE_VARIANT=finance.
+  finance:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_VARIANT: "finance"
+        VITE_SELFHOST_VARIANT_URLS: '{"full":"https://worldmonitor.stellvick.fun","finance":"https://finance.stellvick.fun"}'
     expose:
       - "8080"
     mem_limit: 1024m

@@ -327,12 +327,35 @@ export const VARIANT_SWITCHER_DASHBOARD_URLS = {
   happy: 'https://happy.worldmonitor.app/dashboard',
 } as const;
 
+/**
+ * HERMES NEWS FORK: hosts próprios de cada variante, injetados no build via
+ * VITE_SELFHOST_VARIANT_URLS (JSON). Sem isso o seletor de variante mandava o
+ * visitante para *.worldmonitor.app — ou seja, para o serviço do fornecedor.
+ */
+const SELFHOST_VARIANT_URLS: Partial<Record<keyof typeof VARIANT_SWITCHER_DASHBOARD_URLS, string>> = (() => {
+  try {
+    const raw = import.meta.env.VITE_SELFHOST_VARIANT_URLS;
+    return raw ? (JSON.parse(raw) as Partial<Record<keyof typeof VARIANT_SWITCHER_DASHBOARD_URLS, string>>) : {};
+  } catch {
+    return {};
+  }
+})();
+
+/** Instalação de terceiro: qualquer host que não seja do fornecedor. */
+export function isVendorHost(hostname: string): boolean {
+  return hostname === 'worldmonitor.app' || hostname.endsWith('.worldmonitor.app');
+}
+
 export function variantSwitcherHref(
   targetVariant: keyof typeof VARIANT_SWITCHER_DASHBOARD_URLS,
   currentVariant: string,
   isLocal: boolean,
 ): string {
-  return isLocal || currentVariant === targetVariant ? '#' : VARIANT_SWITCHER_DASHBOARD_URLS[targetVariant];
+  const sibling = SELFHOST_VARIANT_URLS[targetVariant];
+  if (sibling) return currentVariant === targetVariant ? '#' : sibling;
+  // Self-hosted sem variantes publicadas: nada de sair do próprio site.
+  if (isLocal) return '#';
+  return currentVariant === targetVariant ? '#' : VARIANT_SWITCHER_DASHBOARD_URLS[targetVariant];
 }
 
 const DEFERRED_PANEL_RETRY_DELAY_MS = 1_000;
@@ -1820,7 +1843,12 @@ export class PanelLayoutManager implements AppModule {
       <div class="header" role="banner">
         <div class="header-left">
           <div class="variant-switcher">${(() => {
-        const local = this.ctx.isDesktopApp || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        const local = this.ctx.isDesktopApp
+          || location.hostname === 'localhost'
+          || location.hostname === '127.0.0.1'
+          // HERMES NEWS FORK: instalação própria não deve mandar o visitante
+          // para o serviço do fornecedor ao clicar numa variante.
+          || !isVendorHost(location.hostname);
         const inIframe = window.self !== window.top;
         const vHref = (v: keyof typeof VARIANT_SWITCHER_DASHBOARD_URLS) =>
           variantSwitcherHref(v, SITE_VARIANT, local);

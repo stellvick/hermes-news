@@ -68,6 +68,11 @@ ARG VITE_ANALYTICS_ENABLED=true
 ARG VITE_LIVE_MEDIA_PANELS_ENABLED=true
 ARG VITE_COUNTRY_OVERRIDES_URL
 ARG VITE_PMTILES_URL
+# HERMES NEWS FORK: variante servida por esta imagem (full | tech | finance | ...)
+# e hosts irmãos publicados, para o seletor de variante apontar para a própria
+# instalação em vez de *.worldmonitor.app.
+ARG VITE_VARIANT=full
+ARG VITE_SELFHOST_VARIANT_URLS=
 RUN npm run build:pro
 
 # Build the Vite frontend (outputs to dist/)
