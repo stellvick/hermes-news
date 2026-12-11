@@ -2751,7 +2751,10 @@ export function createDomainGateway(
       if (rollback) await rollback();
     };
 
-    if (requiresDirectLlmQuota) {
+    // HERMES NEWS FORK: sem backend de billing, a cota de LLM direto (que existe
+    // para cobrar/limitar o uso por conta) não tem principal para atribuir e
+    // bloqueava toda rota premium com 401. Neste deploy a cota é dispensada.
+    if (requiresDirectLlmQuota && process.env.HERMES_NEWS_LOCAL_ACCESS !== '1') {
       // The Docker principal is deliberately derived from nginx's trusted
       // X-Real-IP value (docker/nginx.conf stamps $remote_addr), not from the
       // freely mintable token: rotating sessions must not reset spend.
