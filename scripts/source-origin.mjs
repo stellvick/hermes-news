@@ -940,6 +940,9 @@ const HOST_ORIGINS = Object.freeze({
 // platform that would otherwise point at the wrong country.
 const PROVIDER_ORIGINS = Object.freeze({
   'US Restricted Parties feed (Tensorust LLC)': 'US',
+  // HERMES NEWS FORK: a NASDAQ (operadora da bolsa norte-americana) é a fonte
+  // de reserva de candles usada quando o Yahoo devolve 429.
+  'api.nasdaq.com': 'US',
   "BioBioChile": "CL",
   "The Sofia Globe": "BG",
   "Prachatai": "TH",

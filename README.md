@@ -25,6 +25,11 @@ Os pontos de corte são explícitos e ficam em quatro arquivos:
 
 - **WM Analyst** (`chat-analyst`): painel, HUD flutuante, modal e slot mobile removidos — `src/config/panels.ts` (entrada apagada) e `src/app/panel-layout.ts` (`HERMES_NEWS_NO_ANALYST`).
 
+## Dados de mercado
+
+- Histórico de candles: Yahoo (`query1.finance.yahoo.com`) com **reserva automática na API pública da NASDAQ** (`api.nasdaq.com`). O Yahoo aplica 429 por IP quando os seeds pedem centenas de séries, o que deixava análise/backtest em `available:false`; a NASDAQ responde sem chave e sem cota por IP (`server/worldmonitor/market/v1/analyze-stock.ts`).
+- Novas fontes exigem entrada em `shared/source-attribution-manifest.json` **e** um país de origem em `scripts/source-origin.mjs` (`PROVIDER_ORIGINS`), senão `npm run build:crawlable-corpus` falha o build.
+
 ## Como subir
 
 ```bash
