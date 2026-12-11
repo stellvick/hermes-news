@@ -13,11 +13,13 @@ Este repositório é um **fork do World Monitor** (`koala73/worldmonitor`, AGPL-
 | Marca | World Monitor | Hermes News |
 | Billing / Convex / Clerk | ativos | ignorados (flags de acesso local) |
 
-Os pontos de corte são explícitos e ficam em três arquivos:
+Os pontos de corte são explícitos e ficam em quatro arquivos:
 
 - `src/services/panel-gating.ts` → `readPremiumAccessGrant()` concede acesso local
 - `src/services/widget-store.ts` → `isProUser()` responde `true`
 - `api/_api-key.js` → `HERMES_NEWS_LOCAL_ACCESS=1` dispensa chave no navegador local (chave explícita continua valendo)
+- `server/_shared/entitlement-check.ts` → `checkEntitlementDetailed()` resolve tier-gated como permitido, sem consultar a nuvem
+- `server/gateway.ts` → a cota de LLM direto (metering por conta) é dispensada; sem isso toda rota premium respondia `401 Pro authentication required`
 
 ## Como subir
 
