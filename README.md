@@ -30,6 +30,12 @@ Os pontos de corte são explícitos e ficam em quatro arquivos:
 - Histórico de candles: Yahoo (`query1.finance.yahoo.com`) com **reserva automática na API pública da NASDAQ** (`api.nasdaq.com`). O Yahoo aplica 429 por IP quando os seeds pedem centenas de séries, o que deixava análise/backtest em `available:false`; a NASDAQ responde sem chave e sem cota por IP (`server/worldmonitor/market/v1/analyze-stock.ts`).
 - Novas fontes exigem entrada em `shared/source-attribution-manifest.json` **e** um país de origem em `scripts/source-origin.mjs` (`PROVIDER_ORIGINS`), senão `npm run build:crawlable-corpus` falha o build.
 
+## Variantes (seletor do cabeçalho)
+
+O seletor de variante não deve nunca mandar o visitante para `*.worldmonitor.app`. Este fork resolve os destinos por `VITE_SELFHOST_VARIANT_URLS` (JSON de variante → URL própria, injetado no build) e, na ausência de irmão publicado, o link fica inerte. `isVendorHost()` no `panel-layout.ts` garante que qualquer host que não seja do fornecedor é tratado como instalação própria.
+
+Variantes publicadas hoje: `full` (`worldmonitor.stellvick.fun`, `hermes-news.stellvick.fun`) e `finance` (`finance.stellvick.fun`). Nova variante = novo serviço no compose com `build.args.VITE_VARIANT` + entrada em `docker_compose_domains`.
+
 ## Como subir
 
 ```bash
