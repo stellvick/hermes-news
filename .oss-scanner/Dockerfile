@@ -15,7 +15,7 @@
 # tests/ci-workflow-coverage.test.mts requires.
 # rust:1-bookworm (Rust 1.99.1) supplies the toolchain, so no installer script
 # is fetched and run unverified.
-FROM rust:1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS rust
+FROM rust:1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS rust
 
 # node:24-bookworm
 FROM node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
